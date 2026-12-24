@@ -2,6 +2,7 @@ from flask import Flask, request, jsonify
 from flask_cors import CORS
 import pyodbc
 from Classes import DBConnectionManager, GraphPreset, DataUploader, GraphBuilder
+import os
 
 app = Flask(__name__)
 CORS(app)
