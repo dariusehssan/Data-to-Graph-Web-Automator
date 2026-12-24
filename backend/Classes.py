@@ -108,15 +108,22 @@ class DataUploader:
         self.df.columns = self.df.columns.str.strip().str.replace(' ', '_').str.replace(r'[()]', '', regex=True)
 
     def save(self):
+        upload_id = str(self.upload_id)
+        cols = [str(c) for c in self.df.columns]
+        rows = []
+
+        for row_idx, row in enumerate(self.df.itertuples(index=False, name=None)):
+            for col, val in zip(cols, row):
+                rows.append((upload_id, row_idx, col, str(val), self.device_id))
+
         with DBConnectionManager() as cursor:
             cursor.execute("EXEC [dbo].[ClearDeviceRawData] @DeviceID = ?", (self.device_id,))
-
-            for index, row in self.df.iterrows():
-                for col_name in self.df.columns:
-                    cursor.execute("""
-                        EXEC [dbo].[InsertRawData] 
-                        @UploadID = ?, @RowIndex = ?, @ColumnName = ?, @Value = ?, @DeviceID = ?
-                    """, (str(self.upload_id), index, col_name, str(row[col_name]), self.device_id))
+            if rows:
+                cursor.fast_executemany = True
+                cursor.executemany(
+                    "INSERT INTO [dbo].[RawGraphData] (UploadID, RowIndex, ColumnName, Value, DeviceID) VALUES (?, ?, ?, ?, ?)",
+                    rows,
+                )
 
 class GraphBuilder():
     def __init__(self, device_id, x_column, y_columns, preset):
