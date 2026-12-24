@@ -1,6 +1,6 @@
 import uuid
 import pandas as pd
-import matplotlib.pyplot as plt
+from matplotlib.figure import Figure
 import io
 import base64
 import pyodbc
@@ -148,16 +148,25 @@ class GraphBuilder():
         if missing_cols:
             raise ValueError(f"Missing columns in data: {missing_cols}")
 
-        fig, ax = plt.subplots(figsize=(8, 5))
+        fig = Figure.subplots(figsize=(8, 5))
+        ax = fig.subplots()
+        
+        x_raw = self.df[self.x_column]
+        x_num = pd.to_numeric(x_raw, errors="coerce")
+        x_vals = x_num if x_num.notna().any() else x_raw
 
         for y_col in self.y_columns:
-            x_vals = self.df[self.x_column]
-            y_vals = pd.to_numeric(self.df[y_col], errors='coerce')
+            y_vals = pd.to_numeric(self.df[y_col], errors="coerce")
             ax.plot(x_vals, y_vals, label=y_col, marker='o', markersize=3)
 
+        def format_label(label, unit, fallback):
+            label = (label or "").strip() or fallback
+            unit = (unit or "").strip()
+            return f"{label} / {unit}" if unit else label
+
         if self.preset:
-            xlabel_text = f"{self.preset.xlabel} / {self.preset.xunit}"
-            ylabel_text = f"{self.preset.ylabel} / {self.preset.yunit}"
+            xlabel_text = format_label(self.preset.xlabel, self.preset.xunit, self.x_column)
+            ylabel_text = format_label(self.preset.ylabel, self.preset.yunit, "Values")
         else:
             xlabel_text = self.x_column
             ylabel_text = "Values"
@@ -168,9 +177,8 @@ class GraphBuilder():
         ax.grid(True)
 
         img_io = io.BytesIO()
-        plt.savefig(img_io, format='png', bbox_inches='tight')
+        fig.savefig(img_io, format='png', bbox_inches='tight')
         img_io.seek(0)
         plot_url = base64.b64encode(img_io.getvalue()).decode('utf8')
-        plt.close(fig)
         
         return plot_url
