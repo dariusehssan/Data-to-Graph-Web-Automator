@@ -37,6 +37,10 @@ def create_labels():
 @app.route("/update_label/<int:id>", methods=["PUT"])
 def update_label(id):
     data = request.json
+    device_id = data.get("device_id")
+
+    if not device_id:
+        return jsonify({"message": "Device ID missing"}), 400
 
     update_preset = GraphPreset(
         xlabel = data['xlabel'],
@@ -92,25 +96,37 @@ def csv_table():
 
 @app.route("/rename_column", methods=["PUT"])
 def rename_column():
-    data = request.get_json()
+    data = request.get_json() or {}
     device_id = data.get("device_id")
     old_name = data.get("old_name")
-    new_name = data.get("new_name")
-    
+    new_name = (data.get("new_name") or "").strip()
+
     if not device_id or not old_name or not new_name:
         return jsonify({"error": "Device ID, old_name, and new_name are required."}), 400
+
+    if new_name == old_name:
+        return jsonify({"message": "Column name unchanged.", "saved_name": new_name}), 200
 
     try:
         with DBConnectionManager() as cursor:
             cursor.execute("""
-                UPDATE RawGraphData 
-                SET ColumnName = ? 
+                SELECT TOP 1 1
+                FROM RawGraphData
+                WHERE DeviceID = ? AND ColumnName = ? AND ColumnName <> ?
+            """, (device_id, new_name, old_name))
+
+            if cursor.fetchone():
+                return jsonify({"error": f"A column named '{new_name}' already exists."}), 409
+
+            cursor.execute("""
+                UPDATE RawGraphData
+                SET ColumnName = ?
                 WHERE ColumnName = ? AND DeviceID = ?
             """, (new_name, old_name, device_id))
-            
+
         return jsonify({
-            "message": f"Column successfully renamed!",
-            "saved_name": new_name
+            "message": "Column successfully renamed!",
+            "saved_name": new_name,
         }), 200
     except Exception as e:
         return jsonify({"error": str(e)}), 500
