@@ -47,6 +47,7 @@ def update_label(id):
         xunit = data['xunit'],
         ylabel = data['ylabel'],
         yunit = data['yunit'],
+        device_id = device_id,
         id = id
         )
 
