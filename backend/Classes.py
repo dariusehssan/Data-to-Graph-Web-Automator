@@ -146,7 +146,7 @@ class DataUploader:
 
 
 class GraphBuilder:
-    def __init__(self, device_id, x_column, y_columns, column_labels=None):
+    def __init__(self, device_id, x_column, y_columns, column_labels=None, title=None):
         self.device_id = device_id
         self.x_column = x_column
         self.y_columns = [y_columns] if isinstance(y_columns, str) else y_columns
