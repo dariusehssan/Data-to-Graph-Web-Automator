@@ -12,7 +12,7 @@ const getDeviceId = () => {
     return deviceId;
 };
 
-const LabelList = ({ labels, updateLabel, onDeleteCallback }) => {
+const LabelList = ({ labels, updateLabel, onDeleteCallback, onCreateClick }) => {
     const onDelete = async (id) => {
         try {
             const currentDeviceId = getDeviceId();
@@ -39,44 +39,68 @@ const LabelList = ({ labels, updateLabel, onDeleteCallback }) => {
     };
 
     return (
-        <div className="label-list-container">
-            <h2>Saved Axis Labels</h2>
-            {labels.length === 0 ? (
-                <p>No saved axis labels yet. Create one to assign it to any column above.</p>
-            ) : (
-                <table className="data-table">
-                    <thead>
-                        <tr>
-                            <th>Label</th>
-                            <th>Unit</th>
-                            <th>Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {labels.map((label) => (
-                            <tr key={label.Id}>
-                                <td>{label.Label}</td>
-                                <td>{label.Unit || "—"}</td>
-                                <td>
-                                    <button
-                                        className="action-btn btn-update"
-                                        onClick={() => updateLabel(label)}
-                                    >
-                                        Update
-                                    </button>
-                                    <button
-                                        className="action-btn btn-delete"
-                                        onClick={() => onDelete(label.Id)}
-                                    >
-                                        Delete
-                                    </button>
-                                </td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
-            )}
-        </div>
+        <section className="panel">
+            <div className="panel-header">
+                <div className="panel-title-group">
+                    <h2 className="panel-title">Axis Label Presets</h2>
+                    <span className="panel-badge">
+                        {labels.length} {labels.length === 1 ? "Preset" : "Presets"}
+                    </span>
+                </div>
+            </div>
+
+            <div className="panel-body">
+                {labels.length === 0 ? (
+                    <div className="empty-state">
+                        No saved axis labels yet. Create one to assign it to any column below.
+                    </div>
+                ) : (
+                    <div className="table-scroll labels-scroll">
+                        <table className="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Label</th>
+                                    <th>Unit</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {labels.map((label) => (
+                                    <tr key={label.Id}>
+                                        <td>{label.Label}</td>
+                                        <td className="mono">{label.Unit || "—"}</td>
+                                        <td>
+                                            <div className="label-actions">
+                                                <button
+                                                    type="button"
+                                                    className="btn btn-warning btn-sm"
+                                                    onClick={() => updateLabel(label)}
+                                                >
+                                                    Update
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    className="btn btn-danger btn-sm"
+                                                    onClick={() => onDelete(label.Id)}
+                                                >
+                                                    Delete
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                )}
+            </div>
+
+            <div className="panel-footer">
+                <button type="button" className="btn btn-secondary" onClick={onCreateClick}>
+                    + Create New Axis Label
+                </button>
+            </div>
+        </section>
     );
 };
 
