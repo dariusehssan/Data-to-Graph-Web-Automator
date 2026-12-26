@@ -5,6 +5,7 @@ import uuid
 
 import pandas as pd
 import pyodbc
+from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.figure import Figure
 
 
@@ -216,9 +217,12 @@ class GraphBuilder:
 
         n_plots = len(y_series)
         fig = Figure(figsize=(8, 5))
+        canvas = FigureCanvasAgg(fig)
         host = fig.subplots()
         host.grid(True, linestyle="--", alpha=0.6)
 
+        show_markers = len(x_vals) <= 100
+        axes = []
         lines = []
         for i, (y_col, y_vals) in enumerate(y_series):
             color = f"C{i % 10}"
@@ -228,7 +232,6 @@ class GraphBuilder:
                 ax = host.twinx()
                 ax.spines["right"].set_visible(False)
                 ax.spines["left"].set_visible(True)
-                ax.spines["left"].set_position(("outward", 50 * i))
                 ax.yaxis.set_label_position("left")
                 ax.yaxis.tick_left()
 
@@ -239,9 +242,9 @@ class GraphBuilder:
                 y_vals,
                 label=legend_text,
                 color=color,
-                marker="o",
-                markersize=3,
-                linewidth=1.5,
+                marker="o" if show_markers else None,
+                markersize=3 if show_markers else 0,
+                linewidth=1.5 if show_markers else 1.2,
             )
             lines.append(line)
 
@@ -250,6 +253,21 @@ class GraphBuilder:
             if n_plots > 1:
                 ax.tick_params(axis="y", colors=color, pad=2, labelsize=9)
                 ax.spines["left"].set_color(color)
+
+            axes.append(ax)
+
+        if n_plots > 1:
+            canvas.draw()
+            renderer = canvas.get_renderer()
+            pts_per_px = 72.0 / fig.dpi
+            offset_pts = 0.0
+            for i in range(1, n_plots):
+                prev_ax = axes[i - 1]
+                spine_x = prev_ax.spines["left"].get_window_extent(renderer).x0
+                yaxis_bbox = prev_ax.yaxis.get_tightbbox(renderer)
+                width_pts = (spine_x - yaxis_bbox.x0) * pts_per_px if yaxis_bbox is not None else 38.0
+                offset_pts += width_pts + 12.0
+                axes[i].spines["left"].set_position(("outward", offset_pts))
 
         xlabel_text, _ = self._get_axis_text(self.x_column)
         host.set_xlabel(xlabel_text)
