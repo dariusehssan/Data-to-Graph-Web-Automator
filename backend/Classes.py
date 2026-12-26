@@ -148,37 +148,67 @@ class GraphBuilder():
         if missing_cols:
             raise ValueError(f"Missing columns in data: {missing_cols}")
 
-        fig = Figure(figsize=(8, 5))
-        ax = fig.subplots()
-        
         x_raw = self.df[self.x_column]
         x_num = pd.to_numeric(x_raw, errors="coerce")
-        x_vals = x_num if x_num.notna().any() else x_raw
+        x_is_numeric = x_num.notna().any()
+        x_vals = x_num if x_is_numeric else x_raw
 
+        y_series = []
         for y_col in self.y_columns:
             y_vals = pd.to_numeric(self.df[y_col], errors="coerce")
-            ax.plot(x_vals, y_vals, label=y_col, marker='o', markersize=3)
+            if y_vals.isna().all():
+                raise ValueError(
+                    f"Column '{y_col}' has no numeric values and cannot be plotted on the Y-axis."
+                )
+            y_series.append((y_col, y_vals))
+
+        if x_is_numeric:
+            order = x_vals.sort_values(kind="mergesort").index
+            x_vals = x_vals.loc[order]
+            y_series = [(col, s.loc[order]) for col, s in y_series]
+
+        n_plots = len(y_series)
+        fig_height = 5 if n_plots == 1 else 2.8 * n_plots
+        fig = Figure(figsize=(8, fig_height))
+        axes = fig.subplots(n_plots, 1, sharex=True)
+        if n_plots == 1:
+            axes = [axes]
 
         def format_label(label, unit, fallback):
             label = (label or "").strip() or fallback
             unit = (unit or "").strip()
             return f"{label} / {unit}" if unit else label
 
+        for i, (ax, (y_col, y_vals)) in enumerate(zip(axes, y_series)):
+            ax.plot(
+                x_vals,
+                y_vals,
+                label=y_col,
+                color=f"C{i % 10}",
+                marker="o",
+                markersize=3,
+                linewidth=1.5,
+            )
+            ax.grid(True, linestyle="--", alpha=0.6)
+
+            if n_plots == 1 and self.preset:
+                ax.set_ylabel(format_label(self.preset.ylabel, self.preset.yunit, y_col))
+                ax.legend()
+            else:
+                ax.set_ylabel(y_col)
+
         if self.preset:
             xlabel_text = format_label(self.preset.xlabel, self.preset.xunit, self.x_column)
-            ylabel_text = format_label(self.preset.ylabel, self.preset.yunit, "Values")
         else:
             xlabel_text = self.x_column
-            ylabel_text = "Values"
 
-        ax.set_xlabel(xlabel_text)
-        ax.set_ylabel(ylabel_text)
-        ax.legend()
-        ax.grid(True)
+        axes[-1].set_xlabel(xlabel_text)
+        fig.subplots_adjust(hspace=0.15)
+        fig.align_ylabels(axes)
 
         img_io = io.BytesIO()
-        fig.savefig(img_io, format='png', bbox_inches='tight')
+        fig.savefig(img_io, format="png", dpi=150, bbox_inches="tight")
         img_io.seek(0)
-        plot_url = base64.b64encode(img_io.getvalue()).decode('utf8')
-        
+        plot_url = base64.b64encode(img_io.getvalue()).decode("utf8")
+
         return plot_url
