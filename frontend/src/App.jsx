@@ -70,11 +70,11 @@ function App() {
     };
 
     const openCreateModal = () => {
-        if (!isModalOpen) setIsModalOpen(true);
+        setCurrentLabel({});
+        setIsModalOpen(true);
     };
 
     const openEditModal = (label) => {
-        if (isModalOpen) return;
         setCurrentLabel(label);
         setIsModalOpen(true);
     };
@@ -84,49 +84,113 @@ function App() {
         fetchLabels();
     };
 
+    const isEditing = Boolean(currentLabel.Id);
+
     return (
-        <div className="app-container">
-            <h1>Graphing Automator</h1>
+        <div className="app-shell">
+            <aside className="sidebar">
+                <div className="sidebar-brand">
+                    <svg className="icon brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M3 3v18h18" />
+                        <path d="m7 14 4-4 3 3 6-7" />
+                    </svg>
+                    <span>Data-to-Graph</span>
+                </div>
 
-            <CSVUpload uploadCallback={handleRefresh} />
+                <nav className="sidebar-nav" aria-label="Main navigation">
+                    <div className="nav-section-label">Workspace</div>
+                    <button type="button" className="nav-item active" aria-current="page">
+                        <svg className="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M3 3v18h18" />
+                            <path d="m7 15 4-4 3 3 5-6" />
+                        </svg>
+                        <span>Graph Engine</span>
+                    </button>
 
-            <GraphTable
-                key={refreshKey}
-                labels={labels}
-                selectedXAxis={selectedXAxis}
-                setSelectedXAxis={setSelectedXAxis}
-                selectedYAxis={selectedYAxis}
-                setSelectedYAxis={setSelectedYAxis}
-                selectedPresets={selectedPresets}
-                setSelectedPresets={setSelectedPresets}
-            />
+                    {/* Future routes (via react-router-dom): Saved Datasets, Saved Graphs, Account */}
+                </nav>
 
-            <LabelList
-                labels={labels}
-                updateLabel={openEditModal}
-                onDeleteCallback={handleDeleteLabel}
-            />
-            <button className="create-preset-btn" onClick={openCreateModal}>
-                Create New Axis Label
-            </button>
+                <div className="sidebar-footer">
+                    <div className="session-indicator">
+                        <span className="session-dot" aria-hidden="true" />
+                        <span>Local device session</span>
+                    </div>
+                    {/* Future: Signed-in user profile / Sign In action */}
+                </div>
+            </aside>
+
+            <div className="main-area">
+                <header className="topbar">
+                    <div className="breadcrumbs">
+                        <span>Workspace</span>
+                        <span className="breadcrumb-sep">/</span>
+                        <span className="breadcrumb-current">Graph Engine</span>
+                    </div>
+                    <div className="topbar-right">
+                        {/* Future: storage quota / account menu */}
+                    </div>
+                </header>
+
+                <main className="workspace-content">
+                    <div className="workspace-grid">
+                        <CSVUpload uploadCallback={handleRefresh} />
+
+                        <LabelList
+                            labels={labels}
+                            updateLabel={openEditModal}
+                            onDeleteCallback={handleDeleteLabel}
+                            onCreateClick={openCreateModal}
+                        />
+
+                        <GraphTable
+                            key={refreshKey}
+                            labels={labels}
+                            selectedXAxis={selectedXAxis}
+                            setSelectedXAxis={setSelectedXAxis}
+                            selectedYAxis={selectedYAxis}
+                            setSelectedYAxis={setSelectedYAxis}
+                            selectedPresets={selectedPresets}
+                            setSelectedPresets={setSelectedPresets}
+                        />
+
+                        <GraphGenerator
+                            selectedXAxis={selectedXAxis}
+                            selectedYAxis={selectedYAxis}
+                            selectedPresets={selectedPresets}
+                        />
+                    </div>
+                </main>
+            </div>
 
             {isModalOpen && (
-                <div className="modal">
-                    <div className="modal-content">
-                        <span className="close" onClick={closeModal}>&times;</span>
+                <div
+                    className="modal-backdrop"
+                    onClick={(e) => {
+                        if (e.target === e.currentTarget) closeModal();
+                    }}
+                >
+                    <div className="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="label-modal-title">
+                        <div className="modal-header">
+                            <h3 id="label-modal-title" className="modal-title">
+                                {isEditing ? "Edit Axis Label" : "Create Axis Label"}
+                            </h3>
+                            <button
+                                type="button"
+                                className="modal-close"
+                                onClick={closeModal}
+                                aria-label="Close modal"
+                            >
+                                &times;
+                            </button>
+                        </div>
                         <LabelForm
                             existingLabel={currentLabel}
                             updateCallback={onUpdate}
+                            onCancel={closeModal}
                         />
                     </div>
                 </div>
             )}
-
-            <GraphGenerator
-                selectedXAxis={selectedXAxis}
-                selectedYAxis={selectedYAxis}
-                selectedPresets={selectedPresets}
-            />
         </div>
     );
 }
