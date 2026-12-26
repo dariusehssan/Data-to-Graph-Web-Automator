@@ -1,15 +1,17 @@
-import uuid
-import pandas as pd
-from matplotlib.figure import Figure
-import io
 import base64
-import pyodbc
+import io
 import os
+import uuid
+
+import pandas as pd
+import pyodbc
+from matplotlib.figure import Figure
+
 
 def get_db_connection():
     db_user = os.environ.get("DB_USER")
     db_password = os.environ.get("DB_PASSWORD")
-    
+
     conn_str = (
         "Driver={ODBC Driver 18 for SQL Server};"
         "Server=tcp:dariusehssan1.database.windows.net,1433;"
@@ -20,92 +22,100 @@ def get_db_connection():
     return pyodbc.connect(conn_str)
 
 
-class DBConnectionManager():
+class DBConnectionManager:
     def __enter__(self):
         self.conn = get_db_connection()
-        cursor = self.conn.cursor()
-        return cursor
+        return self.conn.cursor()
 
     def __exit__(self, exc_type, exc_val, exc_tb):
         if exc_type is None:
             self.conn.commit()
+        else:
+            self.conn.rollback()
 
         self.conn.close()
 
-class GraphPreset():
-    def __init__(self, xlabel, xunit, ylabel, yunit, device_id, id=None):
-        self.xlabel = xlabel
-        self.xunit = xunit
-        self.ylabel = ylabel
-        self.yunit = yunit
+
+class AxisLabel:
+    def __init__(self, label, unit, device_id, id=None):
+        self.label = label
+        self.unit = unit
         self.device_id = device_id
         self.id = id
 
     def create(self):
         with DBConnectionManager() as cursor:
-            cursor.execute("""
-                EXEC [dbo].[CreateGraphPreset] 
-                @xlabel = ?, @xunit = ?, @ylabel = ?, @yunit = ?, @DeviceID = ?""", 
-                (self.xlabel, self.xunit, self.ylabel, self.yunit, self.device_id)
+            cursor.execute(
+                """
+                EXEC [dbo].[CreateAxisLabel]
+                @Label = ?, @Unit = ?, @DeviceID = ?
+                """,
+                (self.label, self.unit, self.device_id),
             )
 
-    def update_label(self):
+    def update(self):
         with DBConnectionManager() as cursor:
-            cursor.execute("""
-                EXEC [dbo].[UpdateGraphPreset] 
-                @id = ?, @xlabel = ?, @xunit = ?, @ylabel = ?, @yunit = ?""",
-                (self.id, self.xlabel, self.xunit, self.ylabel, self.yunit)
+            cursor.execute(
+                """
+                EXEC [dbo].[UpdateAxisLabel]
+                @Id = ?, @Label = ?, @Unit = ?, @DeviceID = ?
+                """,
+                (self.id, self.label, self.unit, self.device_id),
             )
 
-    def delete(self):
+    @classmethod
+    def delete_by_id(cls, label_id, device_id):
         with DBConnectionManager() as cursor:
-            cursor.execute("EXEC [dbo].[DeleteGraphPreset] @id = ?", (self.id,))
+            cursor.execute(
+                "EXEC [dbo].[DeleteAxisLabel] @Id = ?, @DeviceID = ?",
+                (label_id, device_id),
+            )
 
     @classmethod
     def get_by_device(cls, device_id):
         with DBConnectionManager() as cursor:
-            cursor.execute("EXEC [dbo].[GetGraphPresets] @DeviceID = ?", (device_id,))
+            cursor.execute("EXEC [dbo].[GetAxisLabels] @DeviceID = ?", (device_id,))
             columns = [column[0] for column in cursor.description]
-            labels = [dict(zip(columns, row)) for row in cursor.fetchall()]
-            return labels
+            return [dict(zip(columns, row)) for row in cursor.fetchall()]
 
     @classmethod
-    def get_csv_table(cls, device_id):
-        with DBConnectionManager() as cursor:
-            cursor.execute("SELECT DISTINCT ColumnName FROM RawGraphData WHERE DeviceID = ?", (device_id,))
-            columns = [row[0] for row in cursor.fetchall()]
-            return columns
+    def get_by_ids(cls, device_id, label_ids):
+        clean_ids = list({
+            int(lid) for lid in label_ids
+            if lid is not None and str(lid).strip() != ""
+        })
+        if not clean_ids:
+            return {}
 
-    @classmethod
-    def get_by_id(cls, preset_id):
+        placeholders = ", ".join("?" for _ in clean_ids)
         with DBConnectionManager() as cursor:
-            cursor.execute("""
-                SELECT xlabel, xunit, ylabel, yunit, DeviceID 
-                FROM GraphPresets 
-                WHERE id = ?
-            """, (preset_id,))
-            row = cursor.fetchone()
+            cursor.execute(
+                f"""
+                SELECT Id, Label, Unit
+                FROM [dbo].[AxisLabels]
+                WHERE DeviceID = ? AND Id IN ({placeholders})
+                """,
+                (device_id, *clean_ids),
+            )
+            return {
+                row[0]: cls(label=row[1], unit=row[2], device_id=device_id, id=row[0])
+                for row in cursor.fetchall()
+            }
 
-            if row:
-                return cls(
-                    xlabel = row[0], 
-                    xunit = row[1], 
-                    ylabel = row[2], 
-                    yunit = row[3], 
-                    device_id = row[4],
-                    id = preset_id
-                )
-            return None
 
 class DataUploader:
     def __init__(self, file, device_id):
         self.file = file
         self.device_id = device_id
         self.upload_id = uuid.uuid4()
-        self.df = pd.read_csv(self.file, sep=r'[,;]', engine='python')
-        
+        self.df = pd.read_csv(self.file, sep=r"[,;]", engine="python")
+
     def clean_data(self):
-        self.df.columns = self.df.columns.str.strip().str.replace(' ', '_').str.replace(r'[()]', '', regex=True)
+        self.df.columns = (
+            self.df.columns.str.strip()
+            .str.replace(" ", "_")
+            .str.replace(r"[()]", "", regex=True)
+        )
 
     def save(self):
         upload_id = str(self.upload_id)
@@ -125,26 +135,62 @@ class DataUploader:
                     rows,
                 )
 
-class GraphBuilder():
-    def __init__(self, device_id, x_column, y_columns, preset):
+    @classmethod
+    def get_csv_table(cls, device_id):
+        with DBConnectionManager() as cursor:
+            cursor.execute(
+                "SELECT DISTINCT ColumnName FROM RawGraphData WHERE DeviceID = ?",
+                (device_id,),
+            )
+            return [row[0] for row in cursor.fetchall()]
+
+
+class GraphBuilder:
+    def __init__(self, device_id, x_column, y_columns, column_labels=None):
         self.device_id = device_id
         self.x_column = x_column
         self.y_columns = [y_columns] if isinstance(y_columns, str) else y_columns
-        self.preset = preset
+        self.column_labels = column_labels or {}
 
     def fetch_data(self):
-        conn = get_db_connection()
-        try:
-            df_raw = pd.read_sql("SELECT RowIndex, ColumnName, Value FROM RawGraphData WHERE DeviceID = ? ORDER BY RowIndex", conn, params=[self.device_id])
-        finally:
-            conn.close()
-        if df_raw.empty:
-            raise ValueError("No data found in database.")
+        selected_cols = list(dict.fromkeys([self.x_column, *self.y_columns]))
+        placeholders = ", ".join("?" for _ in selected_cols)
 
+        with DBConnectionManager() as cursor:
+            cursor.execute(
+                f"""
+                SELECT RowIndex, ColumnName, Value
+                FROM RawGraphData
+                WHERE DeviceID = ? AND ColumnName IN ({placeholders})
+                ORDER BY RowIndex
+                """,
+                (self.device_id, *selected_cols),
+            )
+            rows = cursor.fetchall()
+
+        if not rows:
+            raise ValueError("No data found in database for the selected columns.")
+
+        df_raw = pd.DataFrame(
+            [tuple(r) for r in rows],
+            columns=["RowIndex", "ColumnName", "Value"],
+        )
         self.df = df_raw.pivot(index="RowIndex", columns="ColumnName", values="Value")
 
+    def _get_axis_text(self, col_name):
+        preset = self.column_labels.get(col_name)
+        if not preset:
+            return col_name, col_name
+
+        label = (preset.label or "").strip() or col_name
+        unit = (preset.unit or "").strip()
+        axis_text = f"{label} / {unit}" if unit else label
+        return axis_text, label
+
     def build_image(self):
-        missing_cols = [col for col in self.y_columns + [self.x_column] if col not in self.df.columns]
+        missing_cols = [
+            col for col in self.y_columns + [self.x_column] if col not in self.df.columns
+        ]
         if missing_cols:
             raise ValueError(f"Missing columns in data: {missing_cols}")
 
@@ -167,11 +213,6 @@ class GraphBuilder():
             x_vals = x_vals.loc[order]
             y_series = [(col, s.loc[order]) for col, s in y_series]
 
-        def format_label(label, unit, fallback):
-            label = (label or "").strip() or fallback
-            unit = (unit or "").strip()
-            return f"{label} / {unit}" if unit else label
-
         n_plots = len(y_series)
         fig = Figure(figsize=(8, 5))
         host = fig.subplots()
@@ -190,10 +231,12 @@ class GraphBuilder():
                 ax.yaxis.set_label_position("left")
                 ax.yaxis.tick_left()
 
+            axis_text, legend_text = self._get_axis_text(y_col)
+
             (line,) = ax.plot(
                 x_vals,
                 y_vals,
-                label=y_col,
+                label=legend_text,
                 color=color,
                 marker="o",
                 markersize=3,
@@ -201,19 +244,13 @@ class GraphBuilder():
             )
             lines.append(line)
 
-            if n_plots == 1 and self.preset:
-                ax.set_ylabel(format_label(self.preset.ylabel, self.preset.yunit, y_col))
-            else:
-                ax.set_ylabel(y_col, color=color if n_plots > 1 else None)
+            ax.set_ylabel(axis_text, color=color if n_plots > 1 else None)
 
             if n_plots > 1:
                 ax.tick_params(axis="y", colors=color)
                 ax.spines["left"].set_color(color)
 
-        if self.preset:
-            xlabel_text = format_label(self.preset.xlabel, self.preset.xunit, self.x_column)
-        else:
-            xlabel_text = self.x_column
+        xlabel_text, _ = self._get_axis_text(self.x_column)
         host.set_xlabel(xlabel_text)
 
         if n_plots == 1:
@@ -231,6 +268,4 @@ class GraphBuilder():
         img_io = io.BytesIO()
         fig.savefig(img_io, format="png", dpi=150, bbox_inches="tight")
         img_io.seek(0)
-        plot_url = base64.b64encode(img_io.getvalue()).decode("utf8")
-
-        return plot_url
+        return base64.b64encode(img_io.getvalue()).decode("utf8")
