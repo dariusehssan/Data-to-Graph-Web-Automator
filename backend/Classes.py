@@ -167,44 +167,68 @@ class GraphBuilder():
             x_vals = x_vals.loc[order]
             y_series = [(col, s.loc[order]) for col, s in y_series]
 
-        n_plots = len(y_series)
-        fig_height = 5 if n_plots == 1 else 2.8 * n_plots
-        fig = Figure(figsize=(8, fig_height))
-        axes = fig.subplots(n_plots, 1, sharex=True)
-        if n_plots == 1:
-            axes = [axes]
-
         def format_label(label, unit, fallback):
             label = (label or "").strip() or fallback
             unit = (unit or "").strip()
             return f"{label} / {unit}" if unit else label
 
-        for i, (ax, (y_col, y_vals)) in enumerate(zip(axes, y_series)):
-            ax.plot(
+        n_plots = len(y_series)
+        fig = Figure(figsize=(8, 5))
+        host = fig.subplots()
+        host.grid(True, linestyle="--", alpha=0.6)
+
+        if n_plots > 1:
+            host.spines["right"].set_visible(False)
+
+        lines = []
+        for i, (y_col, y_vals) in enumerate(y_series):
+            color = f"C{i % 10}"
+            if i == 0:
+                ax = host
+                spine_side = "left"
+            else:
+                ax = host.twinx()
+                spine_side = "right"
+                if i > 1:
+                    ax.spines["right"].set_position(("outward", 65 * (i - 1)))
+
+            (line,) = ax.plot(
                 x_vals,
                 y_vals,
                 label=y_col,
-                color=f"C{i % 10}",
+                color=color,
                 marker="o",
                 markersize=3,
                 linewidth=1.5,
             )
-            ax.grid(True, linestyle="--", alpha=0.6)
+            lines.append(line)
 
             if n_plots == 1 and self.preset:
                 ax.set_ylabel(format_label(self.preset.ylabel, self.preset.yunit, y_col))
-                ax.legend()
             else:
-                ax.set_ylabel(y_col)
+                ax.set_ylabel(y_col, color=color if n_plots > 1 else None)
+
+            if n_plots > 1:
+                ax.tick_params(axis="y", colors=color)
+                ax.spines[spine_side].set_color(color)
 
         if self.preset:
             xlabel_text = format_label(self.preset.xlabel, self.preset.xunit, self.x_column)
         else:
             xlabel_text = self.x_column
+        host.set_xlabel(xlabel_text)
 
-        axes[-1].set_xlabel(xlabel_text)
-        fig.subplots_adjust(hspace=0.15)
-        fig.align_ylabels(axes)
+        if n_plots == 1:
+            host.legend()
+        else:
+            host.legend(
+                lines,
+                [line.get_label() for line in lines],
+                loc="lower center",
+                bbox_to_anchor=(0.5, 1.02),
+                ncol=min(n_plots, 3),
+                frameon=False,
+            )
 
         img_io = io.BytesIO()
         fig.savefig(img_io, format="png", dpi=150, bbox_inches="tight")
