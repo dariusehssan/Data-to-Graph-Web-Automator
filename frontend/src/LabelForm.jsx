@@ -12,7 +12,7 @@ const getDeviceId = () => {
     return deviceId;
 };
 
-const LabelForm = ({ existingLabel = {}, updateCallback }) => {
+const LabelForm = ({ existingLabel = {}, updateCallback, onCancel }) => {
     const [label, setLabel] = useState(existingLabel.Label || "");
     const [unit, setUnit] = useState(existingLabel.Unit || "");
     const [saving, setSaving] = useState(false);
@@ -67,29 +67,42 @@ const LabelForm = ({ existingLabel = {}, updateCallback }) => {
     return (
         <form className="label-form" onSubmit={onSubmit}>
             <div className="form-group">
-                <label htmlFor="label">Axis Label:</label>
+                <label htmlFor="label">Axis Label</label>
                 <input
                     type="text"
                     id="label"
+                    className="form-input"
                     value={label}
                     onChange={(e) => setLabel(e.target.value)}
                     placeholder="e.g. Inlet Pressure"
+                    autoFocus
                     required
                 />
             </div>
             <div className="form-group">
-                <label htmlFor="unit">Unit:</label>
+                <label htmlFor="unit">Unit</label>
                 <input
                     type="text"
                     id="unit"
+                    className="form-input"
                     value={unit}
                     onChange={(e) => setUnit(e.target.value)}
                     placeholder="Optional (e.g. kPa, °C)"
                 />
             </div>
-            <button type="submit" className="submit-btn" disabled={saving}>
-                {saving ? "Saving..." : updating ? "Update" : "Create"}
-            </button>
+            <div className="form-actions">
+                <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={onCancel}
+                    disabled={saving}
+                >
+                    Cancel
+                </button>
+                <button type="submit" className="btn btn-primary" disabled={saving}>
+                    {saving ? "Saving..." : updating ? "Update" : "Create"}
+                </button>
+            </div>
         </form>
     );
 };
