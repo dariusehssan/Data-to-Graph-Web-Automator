@@ -141,6 +141,7 @@ def generate_graph():
     x_column = data.get("x_column")
     y_columns = data.get("y_columns")
     column_presets = data.get("column_presets") or {}
+    title = (data.get("title") or "").strip()
 
     if not device_id or not x_column or not y_columns:
         return jsonify({"error": "Device ID, X, and Y axes columns are required."}), 400
@@ -167,7 +168,7 @@ def generate_graph():
                 if preset:
                     column_labels[col] = preset
 
-        builder = GraphBuilder(device_id, x_column, y_columns, column_labels)
+        builder = GraphBuilder(device_id, x_column, y_columns, column_labels, title=title)
         builder.fetch_data()
         plot_url = builder.build_image()
 
