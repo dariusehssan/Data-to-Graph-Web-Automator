@@ -73,7 +73,6 @@ const CSVUpload = ({ uploadCallback }) => {
             try {
                 data = await response.json();
             } catch {
-                // Non-JSON response (e.g. HTML 502 during cold start)
             }
 
             if (!response.ok) {
