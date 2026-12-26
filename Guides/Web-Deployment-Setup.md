@@ -16,7 +16,7 @@ The application is decoupled into three production-grade cloud tiers to ensure s
 
 ### Step A: Configuring Azure SQL Database
 1. Provisioned a managed SQL Server on Azure with a custom username and password (`dariusehssan1`).
-2. Exported the original local database directly into the newly created Azure SQL Database instance (`datagraph_db`).
+2. Exported the original local database directly into the newly created Azure SQL Database instance (`datatograph_db`).
 3. Replaced the connection string in main.py to connect with the Azure database.
 
 ### Step B: Containerising and Deploying the Backend on Render
