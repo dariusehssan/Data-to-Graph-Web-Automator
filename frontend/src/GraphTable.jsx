@@ -2,18 +2,18 @@ import { useState, useEffect } from "react";
 import axios from "axios";
 import "./GraphTable.css";
 
-const API_URL = import.meta.env.VITE_API_URL || "https://data-to-graph-web-automator.onrender.com";
+const API_URL = import.meta.env.VITE_API_URL || "https://data-to-graph-backend.onrender.com";
 
 const getDeviceId = () => {
-    let deviceId = localStorage.getItem('device_id');
+    let deviceId = localStorage.getItem("device_id");
     if (!deviceId) {
-        deviceId = crypto.randomUUID(); 
-        localStorage.setItem('device_id', deviceId);
+        deviceId = crypto.randomUUID();
+        localStorage.setItem("device_id", deviceId);
     }
     return deviceId;
 };
 
-const GraphTable = ({ selectedXAxis, setSelectedXAxis, selectedYAxis, setSelectedYAxis, refreshTrigger}) => {
+const GraphTable = ({labels, selectedXAxis, setSelectedXAxis, selectedYAxis, setSelectedYAxis, selectedPresets, setSelectedPresets, }) => {
     const [columns, setColumns] = useState([]);
     const [loading, setLoading] = useState(true);
     const [editingCol, setEditingCol] = useState(null);
@@ -21,18 +21,19 @@ const GraphTable = ({ selectedXAxis, setSelectedXAxis, selectedYAxis, setSelecte
 
     useEffect(() => {
         const currentDeviceId = getDeviceId();
-        axios.get(`${API_URL}/csv_table`, {
-                params: {device_id: currentDeviceId}
+        axios
+            .get(`${API_URL}/csv_table`, {
+                params: { device_id: currentDeviceId },
             })
             .then((res) => {
-                setColumns(res.data.columns);
+                setColumns(res.data.columns || []);
                 setLoading(false);
             })
             .catch((err) => {
                 console.error("Error fetching columns:", err);
                 setLoading(false);
             });
-    }, [refreshTrigger]);
+    }, []);
 
     const handleStartEdit = (colName) => {
         setEditingCol(colName);
@@ -40,25 +41,32 @@ const GraphTable = ({ selectedXAxis, setSelectedXAxis, selectedYAxis, setSelecte
     };
 
     const handleSaveRename = async (oldName) => {
-        if (!tempName.trim() || tempName.trim() === oldName) {
+        const newNameTrimmed = tempName.trim();
+        if (!newNameTrimmed || newNameTrimmed === oldName) {
             setEditingCol(null);
             return;
         }
 
-        const newNameTrimmed = tempName.trim();
-
         try {
-            const currentDeviceId = getDeviceId()
+            const currentDeviceId = getDeviceId();
             await axios.put(`${API_URL}/rename_column`, {
                 old_name: oldName,
                 new_name: newNameTrimmed,
-                device_id: currentDeviceId
+                device_id: currentDeviceId,
             });
 
-            setColumns((prev) => prev.map(c => c === oldName ? newNameTrimmed : c));
+            setColumns((prev) => prev.map((c) => (c === oldName ? newNameTrimmed : c)));
 
             if (selectedXAxis === oldName) setSelectedXAxis(newNameTrimmed);
-            setSelectedYAxis((prev) => prev.map(y => y === oldName ? newNameTrimmed : y));
+            setSelectedYAxis((prev) => prev.map((y) => (y === oldName ? newNameTrimmed : y)));
+
+            setSelectedPresets((prev) => {
+                if (!(oldName in prev)) return prev;
+                const updated = { ...prev };
+                updated[newNameTrimmed] = updated[oldName];
+                delete updated[oldName];
+                return updated;
+            });
 
             setEditingCol(null);
         } catch (err) {
@@ -72,9 +80,20 @@ const GraphTable = ({ selectedXAxis, setSelectedXAxis, selectedYAxis, setSelecte
         setSelectedYAxis((prevSelected) => {
             if (prevSelected.includes(colName)) {
                 return prevSelected.filter((item) => item !== colName);
-            } else {
-                return [...prevSelected, colName];
             }
+            return [...prevSelected, colName];
+        });
+    };
+
+    const handlePresetChange = (colName, value) => {
+        setSelectedPresets((prev) => {
+            const updated = { ...prev };
+            if (value === "") {
+                delete updated[colName];
+            } else {
+                updated[colName] = Number(value);
+            }
+            return updated;
         });
     };
 
@@ -93,11 +112,12 @@ const GraphTable = ({ selectedXAxis, setSelectedXAxis, selectedYAxis, setSelecte
                         <th>Database Column Name</th>
                         <th>X-Axis (Select One)</th>
                         <th>Y-Axis (Select Multiple)</th>
+                        <th>Axis Label Preset</th>
                     </tr>
                 </thead>
                 <tbody>
                     {columns.map((colName, index) => (
-                        <tr key={index}>
+                        <tr key={colName}>
                             <td>{index + 1}</td>
                             <td>
                                 {editingCol === colName ? (
@@ -109,13 +129,23 @@ const GraphTable = ({ selectedXAxis, setSelectedXAxis, selectedYAxis, setSelecte
                                             onChange={(e) => setTempName(e.target.value)}
                                             autoFocus
                                         />
-                                        <button className="rename-btn save-btn" onClick={() => handleSaveRename(colName)}>Save</button>
-                                        <button className="rename-btn cancel-btn" onClick={() => setEditingCol(null)}>Cancel</button>
+                                        <button
+                                            className="rename-btn save-btn"
+                                            onClick={() => handleSaveRename(colName)}
+                                        >
+                                            Save
+                                        </button>
+                                        <button
+                                            className="rename-btn cancel-btn"
+                                            onClick={() => setEditingCol(null)}
+                                        >
+                                            Cancel
+                                        </button>
                                     </div>
                                 ) : (
-                                    <span 
+                                    <span
                                         className="editable-column-name"
-                                        onClick={() => handleStartEdit(colName)} 
+                                        onClick={() => handleStartEdit(colName)}
                                         title="Click to rename"
                                     >
                                         {colName} ✏️
@@ -138,6 +168,20 @@ const GraphTable = ({ selectedXAxis, setSelectedXAxis, selectedYAxis, setSelecte
                                     checked={selectedYAxis.includes(colName)}
                                     onChange={() => handleYAxisChange(colName)}
                                 />
+                            </td>
+                            <td>
+                                <select
+                                    className="preset-select"
+                                    value={selectedPresets[colName] ?? ""}
+                                    onChange={(e) => handlePresetChange(colName, e.target.value)}
+                                >
+                                    <option value="">Default (column name)</option>
+                                    {labels.map((label) => (
+                                        <option key={label.Id} value={label.Id}>
+                                            {label.Unit ? `${label.Label} / ${label.Unit}` : label.Label}
+                                        </option>
+                                    ))}
+                                </select>
                             </td>
                         </tr>
                     ))}
