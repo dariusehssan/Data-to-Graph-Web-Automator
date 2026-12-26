@@ -148,7 +148,7 @@ class GraphBuilder():
         if missing_cols:
             raise ValueError(f"Missing columns in data: {missing_cols}")
 
-        fig = Figure.subplots(figsize=(8, 5))
+        fig = Figure(figsize=(8, 5))
         ax = fig.subplots()
         
         x_raw = self.df[self.x_column]
