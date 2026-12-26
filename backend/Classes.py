@@ -151,6 +151,7 @@ class GraphBuilder:
         self.x_column = x_column
         self.y_columns = [y_columns] if isinstance(y_columns, str) else y_columns
         self.column_labels = column_labels or {}
+        self.title = (title or "").strip()
 
     def fetch_data(self):
         selected_cols = list(dict.fromkeys([self.x_column, *self.y_columns]))
@@ -264,6 +265,14 @@ class GraphBuilder:
                 ncol=min(n_plots, 3),
                 frameon=False,
             )
+
+        if self.title:
+            if n_plots == 1:
+                title_pad = 12
+            else:
+                n_legend_rows = (n_plots + 2) // 3
+                title_pad = 14 + 22 * n_legend_rows
+            host.set_title(self.title, fontsize=13, fontweight="bold", pad=title_pad)
 
         img_io = io.BytesIO()
         fig.savefig(img_io, format="png", dpi=150, bbox_inches="tight")
