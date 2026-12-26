@@ -15,6 +15,8 @@ const getDeviceId = () => {
 
 const GraphGenerator = ({ selectedXAxis, selectedYAxis, selectedPresets }) => {
     const [plotUrl, setPlotUrl] = useState("");
+    const [title, setTitle] = useState("");
+    const [plotTitle, setPlotTitle] = useState("");
     const [loading, setLoading] = useState(false);
     const [errorMessage, setErrorMessage] = useState("");
 
@@ -41,14 +43,17 @@ const GraphGenerator = ({ selectedXAxis, selectedYAxis, selectedPresets }) => {
                 }
             }
 
+            const trimmedTitle = title.trim();
             const response = await axios.post(`${API_URL}/generate_graph`, {
                 x_column: selectedXAxis,
                 y_columns: selectedYAxis,
                 column_presets: columnPresets,
                 device_id: currentDeviceId,
+                title: trimmedTitle,
             });
 
             setPlotUrl(response.data.plot);
+            setPlotTitle(trimmedTitle);
         } catch (err) {
             console.error("Error generating graph:", err);
             setErrorMessage(err.response?.data?.error || "Failed to generate graph.");
@@ -57,6 +62,10 @@ const GraphGenerator = ({ selectedXAxis, selectedYAxis, selectedPresets }) => {
         }
     };
 
+    const downloadFilename = plotTitle
+        ? `${plotTitle.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "engineering-graph"}.png`
+        : "engineering-graph.png";
+
     return (
         <section className="panel">
             <div className="panel-header">
@@ -64,6 +73,21 @@ const GraphGenerator = ({ selectedXAxis, selectedYAxis, selectedPresets }) => {
             </div>
 
             <div className="panel-body">
+                <div className="form-group">
+                    <label htmlFor="graph-title">Graph Title</label>
+                    <input
+                        id="graph-title"
+                        type="text"
+                        className="form-input"
+                        value={title}
+                        onChange={(e) => setTitle(e.target.value)}
+                        onKeyDown={(e) => {
+                            if (e.key === "Enter" && !loading) handleGenerateClick();
+                        }}
+                        placeholder="Optional (e.g. Reactor Pressure vs. Coolant Flow)"
+                    />
+                </div>
+                    
                 <div className="graph-toolbar">
                     <button
                         type="button"
@@ -81,7 +105,7 @@ const GraphGenerator = ({ selectedXAxis, selectedYAxis, selectedPresets }) => {
                     {plotUrl && (
                         <a
                             href={plotUrl}
-                            download="engineering-graph.png"
+                            download={downloadFilename}
                             className="btn btn-success"
                         >
                             <svg className="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
