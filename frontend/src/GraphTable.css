@@ -88,3 +88,13 @@
 .cancel-btn:hover {
     background-color: #475569;
 }
+
+.preset-select {
+    width: 100%;
+    padding: 6px 8px;
+    border-radius: 4px;
+    border: 1px solid #475569;
+    background-color: #0f172a;
+    color: #f8fafc;
+    font-size: 14px;
+}
