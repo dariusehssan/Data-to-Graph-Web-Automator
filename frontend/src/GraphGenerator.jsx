@@ -84,7 +84,7 @@ const GraphGenerator = ({ selectedXAxis, selectedYAxis, selectedPresets }) => {
                         onKeyDown={(e) => {
                             if (e.key === "Enter" && !loading) handleGenerateClick();
                         }}
-                        placeholder="Optional (e.g. Reactor Pressure vs. Coolant Flow)"
+                        placeholder="Optional: Enter a title..."
                     />
                 </div>
                     
