@@ -1,60 +1,46 @@
-.graph-generator-container {
-    padding: 20px;
-    text-align: center;
+.graph-toolbar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
 }
 
-.generate-btn {
-    padding: 10px 20px;
-    font-size: 16px;
-    cursor: pointer;
-    background-color: #2563eb;
-    color: white;
-    border: none;
-    border-radius: 4px;
-    transition: background-color 0.2s;
+.graph-subtitle {
+    margin: 0;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--text-secondary);
 }
 
-    .generate-btn:hover {
-        background-color: #1d4ed8;
-    }
-
-.error-message {
-    color: #ef4444;
-    margin-top: 10px;
-}
-
-.loading-message {
-    color: #94a3b8;
-    margin-top: 10px;
-}
-
-.plot-result-container {
-    margin-top: 30px;
+.plot-frame {
+    background-color: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
 
 .plot-image {
+    display: block;
     max-width: 100%;
     height: auto;
-    border: 1px solid #475569;
-    border-radius: 6px;
 }
 
-.generate-btn:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-}
-
-.download-btn {
-    display: inline-block;
-    margin-top: 12px;
-    padding: 8px 16px;
-    background-color: #16a34a;
-    color: white;
-    text-decoration: none;
-    border-radius: 4px;
-    font-size: 14px;
-}
-
-.download-btn:hover {
-    background-color: #15803d;
+.plot-placeholder {
+    flex: 1;
+    min-height: 280px;
+    border: 1px dashed var(--border-strong);
+    border-radius: var(--radius-md);
+    background-color: var(--bg-inset);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 24px;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 13px;
 }
