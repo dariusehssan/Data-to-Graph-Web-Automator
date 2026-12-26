@@ -177,20 +177,18 @@ class GraphBuilder():
         host = fig.subplots()
         host.grid(True, linestyle="--", alpha=0.6)
 
-        if n_plots > 1:
-            host.spines["right"].set_visible(False)
-
         lines = []
         for i, (y_col, y_vals) in enumerate(y_series):
             color = f"C{i % 10}"
             if i == 0:
                 ax = host
-                spine_side = "left"
             else:
                 ax = host.twinx()
-                spine_side = "right"
-                if i > 1:
-                    ax.spines["right"].set_position(("outward", 65 * (i - 1)))
+                ax.spines["right"].set_visible(False)
+                ax.spines["left"].set_visible(True)
+                ax.spines["left"].set_position(("outward", 70 * i))
+                ax.yaxis.set_label_position("left")
+                ax.yaxis.tick_left()
 
             (line,) = ax.plot(
                 x_vals,
@@ -210,7 +208,7 @@ class GraphBuilder():
 
             if n_plots > 1:
                 ax.tick_params(axis="y", colors=color)
-                ax.spines[spine_side].set_color(color)
+                ax.spines["left"].set_color(color)
 
         if self.preset:
             xlabel_text = format_label(self.preset.xlabel, self.preset.xunit, self.x_column)
