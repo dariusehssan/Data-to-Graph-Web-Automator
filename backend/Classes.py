@@ -228,7 +228,7 @@ class GraphBuilder:
                 ax = host.twinx()
                 ax.spines["right"].set_visible(False)
                 ax.spines["left"].set_visible(True)
-                ax.spines["left"].set_position(("outward", 70 * i))
+                ax.spines["left"].set_position(("outward", 50 * i))
                 ax.yaxis.set_label_position("left")
                 ax.yaxis.tick_left()
 
@@ -245,10 +245,10 @@ class GraphBuilder:
             )
             lines.append(line)
 
-            ax.set_ylabel(axis_text, color=color if n_plots > 1 else None)
+            ax.set_ylabel(axis_text, color=color if n_plots > 1 else None, labelpad=2)
 
             if n_plots > 1:
-                ax.tick_params(axis="y", colors=color)
+                ax.tick_params(axis="y", colors=color, pad=2, labelsize=9)
                 ax.spines["left"].set_color(color)
 
         xlabel_text, _ = self._get_axis_text(self.x_column)
