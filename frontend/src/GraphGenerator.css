@@ -38,3 +38,23 @@
     border: 1px solid #475569;
     border-radius: 6px;
 }
+
+.generate-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.download-btn {
+    display: inline-block;
+    margin-top: 12px;
+    padding: 8px 16px;
+    background-color: #16a34a;
+    color: white;
+    text-decoration: none;
+    border-radius: 4px;
+    font-size: 14px;
+}
+
+.download-btn:hover {
+    background-color: #15803d;
+}
