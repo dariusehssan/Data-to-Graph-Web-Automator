@@ -13,13 +13,15 @@ const getDeviceId = () => {
     return deviceId;
 };
 
-const GraphTable = ({labels, selectedXAxis, setSelectedXAxis, selectedYAxis, setSelectedYAxis, selectedPresets, setSelectedPresets}) => {
-    const [columns, setColumns] = useState([]);
-    const [loading, setLoading] = useState(true);
+const GraphTable = ({labels, initialColumns = null, selectedXAxis, setSelectedXAxis, selectedYAxis, setSelectedYAxis, selectedPresets, setSelectedPresets}) => {
+    const [columns, setColumns] = useState(initialColumns ?? []);
+    const [loading, setLoading] = useState(initialColumns === null);
     const [editingCol, setEditingCol] = useState(null);
     const [tempName, setTempName] = useState("");
 
     useEffect(() => {
+        if (initialColumns !== null) return;
+        
         const currentDeviceId = getDeviceId();
         axios
             .get(`${API_URL}/csv_table`, {
@@ -33,7 +35,7 @@ const GraphTable = ({labels, selectedXAxis, setSelectedXAxis, selectedYAxis, set
                 console.error("Error fetching columns:", err);
                 setLoading(false);
             });
-    }, []);
+    }, [intialColumns]);
 
     const handleStartEdit = (colName) => {
         setEditingCol(colName);
