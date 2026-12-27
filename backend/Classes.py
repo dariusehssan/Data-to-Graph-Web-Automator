@@ -204,7 +204,7 @@ class GraphBuilder:
         axis_text = f"{label} / {unit}" if unit else label
         return axis_text, label
 
-def build_image(self):
+    def build_image(self):
         missing_cols = [col for col in self.y_columns + [self.x_column] if col not in self.df.columns]
         if missing_cols:
             raise ValueError(f"Missing columns in data: {missing_cols}")
