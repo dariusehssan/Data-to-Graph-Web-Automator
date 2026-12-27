@@ -25,8 +25,10 @@ function App() {
     const [selectedXAxis, setSelectedXAxis] = useState("");
     const [selectedYAxis, setSelectedYAxis] = useState([]);
     const [selectedPresets, setSelectedPresets] = useState({});
+    const [uploadedColumns, setUploadedColumns] = useState(null);
 
-    const handleRefresh = () => {
+    const handleRefresh = (newColumns) => {
+        setUploadedColumns(Array.isArray(newCOlumns) ? newColumns : null);
         setRefreshKey((prev) => prev + 1);
         setSelectedXAxis("");
         setSelectedYAxis([]);
@@ -145,6 +147,7 @@ function App() {
                         <GraphTable
                             key={refreshKey}
                             labels={labels}
+                            initialColumns={uploadedColumns}
                             selectedXAxis={selectedXAxis}
                             setSelectedXAxis={setSelectedXAxis}
                             selectedYAxis={selectedYAxis}
