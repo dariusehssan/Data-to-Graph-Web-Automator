@@ -163,5 +163,9 @@ BEGIN
     WHERE Id = @Id AND DeviceID = @DeviceID;
 END
 GO
+/****** Object:  Index [IX_RawGraphData_Device_Col_Row]    Script Date: 27/12/2026 15:45:01 ******/
+CREATE NONCLUSTERED INDEX [IX_RawGraphData_Device_Col_Row]
+ON [dbo].[RawGraphData] ([DeviceID] ASC, [ColumnName] ASC, [RowIndex] ASC)
+INCLUDE ([Value]);
 ALTER DATABASE [datatograph_db] SET  READ_WRITE 
 GO
