@@ -2,12 +2,13 @@ import base64
 import io
 import os
 import uuid
-
+import threading
 import pandas as pd
 import pyodbc
 from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.figure import Figure
 
+_plot_lock = threading.Lock()
 
 def get_db_connection():
     db_user = os.environ.get("DB_USER")
@@ -271,28 +272,30 @@ class GraphBuilder:
 
         xlabel_text, _ = self._get_axis_text(self.x_column)
         host.set_xlabel(xlabel_text)
-
-        if n_plots == 1:
-            host.legend()
-        else:
-            host.legend(
-                lines,
-                [line.get_label() for line in lines],
-                loc="lower center",
-                bbox_to_anchor=(0.5, 1.02),
-                ncol=min(n_plots, 3),
-                frameon=False,
-            )
-
-        if self.title:
-            if n_plots == 1:
-                title_pad = 12
-            else:
-                n_legend_rows = (n_plots + 2) // 3
-                title_pad = 14 + 22 * n_legend_rows
-            host.set_title(self.title, fontsize=13, fontweight="bold", pad=title_pad)
-
+        
         img_io = io.BytesIO()
-        fig.savefig(img_io, format="png", dpi=150, bbox_inches="tight")
+        with _plot_lock:
+            if n_plots == 1:
+                host.legend()
+            else:
+                host.legend(
+                    lines,
+                    [line.get_label() for line in lines],
+                    loc="lower center",
+                    bbox_to_anchor=(0.5, 1.02),
+                    ncol=min(n_plots, 3),
+                    frameon=False,
+                )
+
+            if self.title:
+                if n_plots == 1:
+                    title_pad = 12
+                else:
+                    n_legend_rows = (n_plots + 2) // 3
+                    title_pad = 14 + 22 * n_legend_rows
+                host.set_title(self.title, fontsize=13, fontweight="bold", pad=title_pad)
+
+                fig.savefig(img_io, format="png", dpi=150, bbox_inches="tight")
+                
         img_io.seek(0)
         return base64.b64encode(img_io.getvalue()).decode("utf8")
