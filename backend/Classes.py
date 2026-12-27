@@ -5,6 +5,7 @@ import uuid
 import threading
 import pandas as pd
 import pyodbc
+import csv
 from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.figure import Figure
 
@@ -110,7 +111,8 @@ class DataUploader:
         self.file = file
         self.device_id = device_id
         self.upload_id = uuid.uuid4()
-        self.df = pd.read_csv(self.file, sep=r"[,;]", engine="python")
+        sep = self._detect_separator(self.file)
+        self.df = pd.read_csv(self.file, sep=sep, engine="c")
 
     def clean_data(self):
         self.df.columns = (
@@ -145,6 +147,18 @@ class DataUploader:
                 (device_id,),
             )
             return [row[0] for row in cursor.fetchall()]
+
+    @staticmethod
+    def _detect_separator(file_obj):
+        sample_bytes = file_obj.read(8192)
+        file_obj.seek(0)
+        sample = sample_bytes.decode("utf-8-sig", errors="ignore")
+        if len(sample_bytes) == 8192 and "\n" in sample:
+            sample = sample.rsplit("\n", 1)[0]
+        try:
+            return csv.Sniffer().sniff(sample, delimiters=",;").delimiter
+        except csv.Error:
+            return ","
 
 
 class GraphBuilder:
