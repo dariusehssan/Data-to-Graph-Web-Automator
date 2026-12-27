@@ -263,11 +263,12 @@ class GraphBuilder:
             )
             lines.append(line)
 
-            ax.set_ylabel(axis_text, color=color if n_plots > 1 else None, labelpad=2)
-
             if n_plots > 1:
+                ax.set_ylabel(axis_text, color=color, labelpad=2)
                 ax.tick_params(axis="y", colors=color, pad=2, labelsize=9)
                 ax.spines["left"].set_color(color)
+            else:
+                ax.set_ylabel(axis_text, labelpad=2)
 
             axes.append(ax)
 
