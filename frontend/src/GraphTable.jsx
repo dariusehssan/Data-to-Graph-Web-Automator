@@ -35,7 +35,7 @@ const GraphTable = ({labels, initialColumns = null, selectedXAxis, setSelectedXA
                 console.error("Error fetching columns:", err);
                 setLoading(false);
             });
-    }, [intialColumns]);
+    }, [initialColumns]);
 
     const handleStartEdit = (colName) => {
         setEditingCol(colName);
