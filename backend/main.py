@@ -72,9 +72,12 @@ def upload_data():
         uploader.clean_data()
         uploader.save()
 
+        columns = list(dict.fromkeys(str(c) for c in uploader.df.columns)
+
         return jsonify({
             "message": "CSV data successfully saved!",
             "upload_id": str(uploader.upload_id),
+            "columns": columns,
         }), 201
 
     except Exception as e:
