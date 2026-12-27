@@ -86,7 +86,7 @@ const CSVUpload = ({ uploadCallback }) => {
             setStatus({ type: "success", text: `${file.name} uploaded successfully.` });
             if (fileInputRef.current) fileInputRef.current.value = "";
             setFile(null);
-            uploadCallback();
+            uploadCallback(data.columns);
         } catch (err) {
             console.error("Error uploading CSV:", err);
             setStatus({ type: "error", text: "Network error while uploading CSV." });
