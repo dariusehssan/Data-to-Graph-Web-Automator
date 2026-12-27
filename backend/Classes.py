@@ -204,10 +204,8 @@ class GraphBuilder:
         axis_text = f"{label} / {unit}" if unit else label
         return axis_text, label
 
-    def build_image(self):
-        missing_cols = [
-            col for col in self.y_columns + [self.x_column] if col not in self.df.columns
-        ]
+def build_image(self):
+        missing_cols = [col for col in self.y_columns + [self.x_column] if col not in self.df.columns]
         if missing_cols:
             raise ValueError(f"Missing columns in data: {missing_cols}")
 
@@ -272,24 +270,28 @@ class GraphBuilder:
 
             axes.append(ax)
 
-        if n_plots > 1:
-            canvas.draw()
-            renderer = canvas.get_renderer()
-            pts_per_px = 72.0 / fig.dpi
-            offset_pts = 0.0
-            for i in range(1, n_plots):
-                prev_ax = axes[i - 1]
-                spine_x = prev_ax.spines["left"].get_window_extent(renderer).x0
-                yaxis_bbox = prev_ax.yaxis.get_tightbbox(renderer)
-                width_pts = (spine_x - yaxis_bbox.x0) * pts_per_px if yaxis_bbox is not None else 38.0
-                offset_pts += width_pts + 12.0
-                axes[i].spines["left"].set_position(("outward", offset_pts))
-
-        xlabel_text, _ = self._get_axis_text(self.x_column)
-        host.set_xlabel(xlabel_text)
-        
         img_io = io.BytesIO()
         with _plot_lock:
+            if n_plots > 1:
+                canvas.draw()
+                renderer = canvas.get_renderer()
+                pts_per_px = 72.0 / fig.dpi
+                offset_pts = 0.0
+                for i in range(1, n_plots):
+                    prev_ax = axes[i - 1]
+                    spine_x = prev_ax.spines["left"].get_window_extent(renderer).x0
+                    yaxis_bbox = prev_ax.yaxis.get_tightbbox(renderer)
+                    width_pts = (
+                        (spine_x - yaxis_bbox.x0) * pts_per_px
+                        if yaxis_bbox is not None
+                        else 38.0
+                    )
+                    offset_pts += width_pts + 12.0
+                    axes[i].spines["left"].set_position(("outward", offset_pts))
+
+            xlabel_text, _ = self._get_axis_text(self.x_column)
+            host.set_xlabel(xlabel_text)
+
             if n_plots == 1:
                 host.legend()
             else:
@@ -310,7 +312,7 @@ class GraphBuilder:
                     title_pad = 14 + 22 * n_legend_rows
                 host.set_title(self.title, fontsize=13, fontweight="bold", pad=title_pad)
 
-                fig.savefig(img_io, format="png", dpi=150, bbox_inches="tight")
-                
+            fig.savefig(img_io, format="png", dpi=150, bbox_inches="tight")
+
         img_io.seek(0)
         return base64.b64encode(img_io.getvalue()).decode("utf8")
